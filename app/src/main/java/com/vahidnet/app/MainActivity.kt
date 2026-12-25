@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -35,6 +36,9 @@ private fun VahidNetApp(){
  var tab by remember{mutableStateOf(0)}
  var input by remember{mutableStateOf("")}
  var profiles by remember{mutableStateOf(listOf<String>())}
+ val context = LocalContext.current
+ val profilePrefs = remember(context) { context.getSharedPreferences("vahidnet_profiles", android.content.Context.MODE_PRIVATE) }
+ LaunchedEffect(Unit) { profiles = profilePrefs.getStringSet("profiles", emptySet())?.toList() ?: emptyList() }
  var server by remember{mutableStateOf("Auto Server")}
  var notifications by remember{mutableStateOf(true)}
  var autoStart by remember{mutableStateOf(false)}
@@ -100,12 +104,12 @@ private fun VahidNetApp(){
        Column(Modifier.padding(14.dp)){
         Text(if(fa)"افزودن لینک یا اشتراک" else "Add link or subscription",color=Color.White,fontWeight=FontWeight.Bold)
         OutlinedTextField(value=input,onValueChange={input=it},modifier=Modifier.fillMaxWidth(),placeholder={Text("vless://  vmess://  trojan://  ss://",color=Muted,fontSize=12.sp)})
-        Button(onClick={val p=input.trim();if(listOf("vless://","vmess://","trojan://","ss://","hysteria2://","tuic://","https://").any{p.startsWith(it)}){profiles=profiles+p;input=""}},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Neon,contentColor=Navy)){Text(if(fa)"ذخیره پروفایل" else "Save profile")}
+        Button(onClick={val p=input.trim();if(listOf("vless://","vmess://","trojan://","ss://","hysteria2://","tuic://","https://").any{p.startsWith(it)}){profiles=profiles+p;profilePrefs.edit().putStringSet("profiles", profiles.toSet()).apply();input=""}},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Neon,contentColor=Navy)){Text(if(fa)"ذخیره پروفایل" else "Save profile")}
         Text(if(fa)"فعلاً لینک‌ها فقط در حافظه برنامه نگهداری می‌شوند؛ QR، فایل و دریافت اشتراک بعداً اضافه می‌شود." else "Links are held in app memory; QR/file import and subscription fetching are future work.",color=Muted,fontSize=11.sp)
        }
       }
       Text(if(fa)"پروفایل‌های من (${profiles.size})" else "My profiles (${profiles.size})",color=Color.White,fontWeight=FontWeight.Bold,modifier=Modifier.padding(top=14.dp))
-      profiles.forEachIndexed{i,p->Card(Modifier.fillMaxWidth().padding(vertical=4.dp),colors=CardDefaults.cardColors(containerColor=Panel)){Row(Modifier.padding(10.dp),verticalAlignment=Alignment.CenterVertically){Text(p,Modifier.weight(1f),color=Color.White,maxLines=2,overflow=TextOverflow.Ellipsis,fontSize=12.sp);TextButton(onClick={profiles=profiles.filterIndexed{n,_->n!=i}}){Text(if(fa)"حذف" else "Delete",color=Color(0xFFFF647C))}}}}
+      profiles.forEachIndexed{i,p->Card(Modifier.fillMaxWidth().padding(vertical=4.dp),colors=CardDefaults.cardColors(containerColor=Panel)){Row(Modifier.padding(10.dp),verticalAlignment=Alignment.CenterVertically){Text(p,Modifier.weight(1f),color=Color.White,maxLines=2,overflow=TextOverflow.Ellipsis,fontSize=12.sp);TextButton(onClick={profiles=profiles.filterIndexed{n,_->n!=i};profilePrefs.edit().putStringSet("profiles", profiles.toSet()).apply()}){Text(if(fa)"حذف" else "Delete",color=Color(0xFFFF647C))}}}}
       if(profiles.isEmpty())Text(if(fa)"هنوز پروفایلی اضافه نشده." else "No profiles added.",color=Muted)
      }
      else->{
